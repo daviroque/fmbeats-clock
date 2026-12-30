@@ -41,6 +41,7 @@ class ClockEngineTests(unittest.TestCase):
         self.assertTrue(self.backend.ticks)
         self.engine.pause()
         self.assertTrue(self.engine.status()["paused"])
+        self.assertEqual(self.backend.events[-1], EVENT_STOP)
         self.engine.start()
         self.assertEqual(self.backend.events[-1], EVENT_CONTINUE)
         self.engine.stop()
