@@ -7,8 +7,10 @@ class FakeBackend:
     def __init__(self):
         self.events, self.ticks = [], []
         self.cancel_count, self.closed = 0, False
+        self.primed = []
     def discover(self): return ["FM-1 A", "FM-1 B"]
     def send_transport(self, event_type): self.events.append(event_type)
+    def send_transport_to(self, name, event_type): self.primed.append((name, event_type))
     def schedule_clock(self, when): self.ticks.append(when)
     def cancel_clock(self): self.cancel_count += 1
     def send_panic(self): self.events.append("PANIC")
@@ -50,6 +52,13 @@ class ClockEngineTests(unittest.TestCase):
         self.engine.panic()
         self.assertEqual(self.backend.events[-2:], [EVENT_STOP, "PANIC"])
         self.assertFalse(self.engine.status()["running"])
+
+    def test_hotplugged_output_is_primed_without_restarting_others(self):
+        self.engine.start()
+        self.backend.discover = lambda: ["FM-1 A", "FM-1 B", "New MIDI device"]
+        self.engine.refresh_outputs()
+        self.assertEqual(self.backend.primed, [("New MIDI device", EVENT_START)])
+        self.assertTrue(self.engine.status()["running"])
 
     def test_live_bpm_reanchors_clock(self):
         self.engine.start()
