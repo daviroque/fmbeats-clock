@@ -8,6 +8,7 @@ from .alsa_backend import AlsaQueueBackend, EVENT_CONTINUE, EVENT_START, EVENT_S
 class ClockBackend(Protocol):
     def discover(self) -> list[str]: ...
     def send_transport(self, event_type: int) -> None: ...
+    def send_transport_to(self, name: str, event_type: int) -> None: ...
     def schedule_clock(self, target_monotonic: float) -> None: ...
     def cancel_clock(self) -> None: ...
     def send_panic(self) -> None: ...
@@ -60,9 +61,18 @@ class ClockEngine:
         try:
             outputs = self._backend.discover()
             with self._lock:
+                newly_connected = [name for name in outputs if name not in self._outputs]
+                active = self._running or self._paused
                 self._outputs = list(outputs)
                 self._last_error = None
-                return list(self._outputs)
+            if active:
+                for name in newly_connected:
+                    try:
+                        self._backend.send_transport_to(name, EVENT_START)
+                    except Exception as exc:
+                        with self._lock:
+                            self._last_error = f"Could not prime {name}: {exc}"
+            return list(outputs)
         except Exception as exc:
             with self._lock:
                 self._last_error = f"USB MIDI discovery failed: {exc}"
