@@ -77,6 +77,7 @@ class AlsaQueueBackend:
         self.rm_events = bind(L,"snd_seq_remove_events",c_int,SeqP,RemoveEventsP)
         self.handle, self.lock = SeqP(), threading.RLock()
         self.max_outputs, self.outputs, self.closed = max_outputs, {}, False
+        self.scan_lock = threading.Lock()
         self._check(self.open(byref(self.handle),b"default",OPEN_DUPLEX,NONBLOCK),"open sequencer")
         self._check(self.set_name(self.handle,b"FMBEATS CLOCK"),"set client name")
         self.client_id = self.client_id_fn(self.handle)
@@ -95,6 +96,10 @@ class AlsaQueueBackend:
         return ret
 
     def discover(self):
+        with self.scan_lock:
+            return self._discover()
+
+    def _discover(self):
         ci, pi = ClientInfoP(), PortInfoP()
         self._check(self.ci_malloc(byref(ci)),"allocate client info")
         try:
