@@ -1,11 +1,5 @@
 # Architecture
 
-## Product baseline
-
-The authoritative product scope is [FMBEATS CLOCK — Minimal Master Clock Appliance](MILESTONE_FMBEATS_CLOCK.md). This document describes the technical architecture needed to deliver it.
-
-FMBEATS CLOCK is a focused RaspiMIDIHub derivative: retain selected appliance foundations and upgradeability, remove the general-purpose plugin host and unrelated features.
-
 ## Runtime structure
 
 ```text
@@ -17,73 +11,63 @@ FMBEATS CLOCK is a focused RaspiMIDIHub derivative: retain selected appliance fo
               FMBEATS clock service
              transport · tempo · panic
                          |
-              ALSA scheduled MIDI clock
+             ALSA sequencer queue
+             timestamped 24-PPQN events
                          |
-                USB output manager
+               USB output manager
                  /    /    |    \
                USB1 USB2 USB3 USB4
 ```
 
-The clock service must remain independent of the browser. Closing or disconnecting the UI must not stop, restart or alter the clock.
+The clock service is independent of the browser. Closing or disconnecting the UI must not stop, restart or alter the clock.
 
 ## Core components
 
-1. **Clock engine:** global BPM, transport state, 24-PPQN clock and panic sequence.
-2. **ALSA backend:** scheduled output, MIDI transport events and queue lifecycle.
-3. **USB output manager:** discover up to four eligible output ports, handle hot-plug and isolate per-device errors.
+1. **Clock engine:** global BPM, transport state, clock refill scheduling and panic sequence.
+2. **ALSA backend:** minimal `ctypes` bindings to system `libasound`, one ALSA sequencer client, output port and queue.
+3. **USB output manager:** discover eligible ALSA output ports, connect up to four and periodically scan for hot-plug.
 4. **Control API:** validate explicit commands and expose current state.
 5. **Minimal UI:** one screen with Play, Pause, Stop, Panic, BPM down/up, optional locked numeric entry and device status.
-6. **Appliance layer:** boot, local network, systemd supervision, packaging, upgrades and recovery.
+6. **Appliance layer:** boot, local network, systemd supervision, packaging, upgrades and recovery. These are not yet a complete appliance implementation.
 
 ## Timing
 
-The initial prototype uses a Python thread and `time.monotonic()` to emit ticks. It is not the final timing architecture. The preferred direction is ALSA sequencer queue scheduling, adapting the smallest necessary components from RaspiMIDIHub's clock scheduler rather than importing its plugin framework.
+The engine pre-schedules clock events 500 ms ahead on an ALSA real-time queue. A small Python worker refills that queue every 50 ms. ALSA dispatches timestamped events; Python is not responsible for waking at every 24-PPQN tick.
 
-ALSA scheduling can reduce user-space scheduling jitter; it does not make the Pi a hard real-time system. Measure timing on the actual Raspberry Pi 3 and across all four USB outputs.
+This follows the scheduled-clock approach in RaspiMIDIHub's `ScheduledClockGenerator` and `PluginAlsaClient`, without importing the plugin host. ALSA scheduling does not make Linux hard real-time. Measure jitter on a physical Pi 3 across all four USB outputs.
+
+The queue time base is anchored to `time.monotonic()` immediately after queue start. Clock events use absolute real-time timestamps relative to that queue epoch and a dedicated tag so pending clock events can be cancelled on Pause, Stop, Panic or BPM changes.
 
 ## Transport
 
-- PLAY sends MIDI Start and begins clock output.
-- PAUSE suspends clock output and uses MIDI Continue when resumed.
-- STOP sends MIDI Stop and returns the transport to its stopped state; a later PLAY starts again.
-- PANIC stops clock and sends Stop plus CC120, CC121 and CC123 on all 16 MIDI channels to each available output.
+- PLAY sends MIDI Start and begins scheduling clock.
+- PAUSE cancels pending clock events without sending MIDI Stop; resume sends MIDI Continue.
+- STOP cancels pending clock, sends MIDI Stop and clears paused state; later PLAY sends MIDI Start.
+- PANIC cancels pending clock, sends MIDI Stop and sends CC120, CC121 and CC123 on all 16 channels.
 
-MIDI Clock does not carry song position. Resume behavior is therefore device-dependent and must be tested with the target FM-1 units and other intended devices. Do not promise universal position-preserving pause.
+MIDI Clock has no song-position state. Resume behavior is device-dependent and must be tested with the target FM-1 units.
 
 ## Tempo
 
-One global tempo, 30–300 BPM, is distributed to every connected output. The main interface changes tempo through increment/decrement buttons. Direct numeric entry is an optional feature locked by default.
-
-Live tempo changes must update scheduling safely without spawning duplicate clock workers or leaving stale queued events.
+One global tempo, 30–300 BPM, is distributed to every connected output. Main UI changes tempo with increment/decrement buttons. Direct numeric entry is optional and locked by default. A tempo change cancels the old look-ahead burst and re-anchors scheduling without creating a second worker.
 
 ## USB lifecycle
 
-- Enumerate eligible ALSA MIDI output ports.
-- Maintain up to four output connections.
-- Detect removal and release stale handles.
-- Re-enumerate on device events or a bounded polling interval.
-- A failure on one output must not block the other outputs.
-- Panic should reach every currently available output.
+- Enumerate ALSA ports that accept subscriptions from external output ports.
+- Connect at most four output ports.
+- Periodically rescan for disconnects and newly connected ports.
+- Remove stale subscriptions and connect newly discovered ports.
+- A failed discovery must not crash the HTTP service.
 
-## Appliance foundations inherited from RaspiMIDIHub
-
-Reuse only the necessary and reviewed components for:
-- first boot and base system setup;
-- Wi-Fi access point and local UI access;
-- USB MIDI discovery;
-- systemd startup and supervision;
-- Debian packaging and upgrade flow;
-- recovery and maintenance.
-
-Do not carry over the plugin host, sequencer, general MIDI routing, Bluetooth MIDI or unrelated application services. The upstream bootstrap and read-only filesystem setup must be adapted and tested rather than copied blindly.
+Known first-slice limitations: a device connected while transport is running receives subsequent clock events but does not yet receive a device-specific Start/Continue priming event. Discovery is polling-based (two seconds), not announce-event-driven. The four-port cap is a port cap, not physical-device grouping for multi-port devices.
 
 ## Raspberry Pi 3
 
-Pi 3 Model B / B+ is mandatory. Baseline target is Raspberry Pi OS Lite 64-bit ARM. Keep runtime dependencies light and ARM64-compatible. No desktop environment, container runtime, GPU dependency or remote computer may be required for clock operation. See [PLATFORM_RASPBERRY_PI_3.md](PLATFORM_RASPBERRY_PI_3.md).
+Pi 3 Model B / B+ is mandatory. Baseline target is Raspberry Pi OS Lite 64-bit ARM. Runtime dependencies are Python standard library and system `libasound`. No desktop environment, container runtime, GPU dependency or remote computer is required for clock operation. See [PLATFORM_RASPBERRY_PI_3.md](PLATFORM_RASPBERRY_PI_3.md).
 
 ## Security
 
-The local control API must be restricted to the appliance's trusted local network. Do not expose an unauthenticated control endpoint to the public internet. The network and update design must preserve a safe maintenance path.
+The current local control API binds to all interfaces and has no authentication. Keep it on a trusted private LAN; do not expose it to the public internet. A hardened appliance network/AP configuration is future work.
 
 ## Explicitly out of scope
 
