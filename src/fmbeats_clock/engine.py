@@ -1,121 +1,169 @@
-"""Best-effort global MIDI clock engine; not hard real-time."""
+"""Transport and tempo state machine for the FMBEATS master clock."""
 from __future__ import annotations
 import threading
 import time
-from typing import Optional
-import mido
+from typing import Protocol
+from .alsa_backend import AlsaQueueBackend, EVENT_CONTINUE, EVENT_START, EVENT_STOP
+
+class ClockBackend(Protocol):
+    def discover(self) -> list[str]: ...
+    def send_transport(self, event_type: int) -> None: ...
+    def schedule_clock(self, target_monotonic: float) -> None: ...
+    def cancel_clock(self) -> None: ...
+    def send_panic(self) -> None: ...
+    def close(self) -> None: ...
 
 class ClockEngine:
-    MIN_BPM = 30
-    MAX_BPM = 300
-    PPQN = 24
+    MIN_BPM, MAX_BPM, PPQN = 30, 300, 24
+    LOOKAHEAD_SECONDS, REFILL_SECONDS, DEVICE_SCAN_SECONDS = 0.5, 0.05, 2.0
 
-    def __init__(self):
+    def __init__(self, backend: ClockBackend | None = None, bpm: float = 120):
+        self._backend = backend or AlsaQueueBackend(max_outputs=4)
         self._lock = threading.RLock()
-        self._bpm = 120.0
-        self._running = False
-        self._outputs = {}
-        self._thread: Optional[threading.Thread] = None
-        self._stop_event = threading.Event()
-        self._last_error = None
+        self._bpm = self._validate_bpm(bpm)
+        self._running = self._paused = self._closed = False
+        self._last_error: str | None = None
+        self._outputs: list[str] = []
+        self._clock_thread: threading.Thread | None = None
+        self._clock_wake, self._scan_stop = threading.Event(), threading.Event()
+        self._scan_thread: threading.Thread | None = None
+        self._schedule_revision = self._clock_generation = 0
+        self.refresh_outputs()
+        self._scan_thread = threading.Thread(target=self._device_scan_loop,
+            name="fmbeats-usb-scan", daemon=True)
+        self._scan_thread.start()
 
-    def set_bpm(self, value):
+    @classmethod
+    def _validate_bpm(cls, value) -> float:
         bpm = float(value)
-        if not self.MIN_BPM <= bpm <= self.MAX_BPM:
-            raise ValueError("BPM must be between 30 and 300")
-        with self._lock:
-            self._bpm = bpm
+        if not cls.MIN_BPM <= bpm <= cls.MAX_BPM:
+            raise ValueError(f"BPM must be between {cls.MIN_BPM} and {cls.MAX_BPM}")
         return bpm
 
-    def refresh_outputs(self):
+    def _ensure_open(self):
+        if self._closed: raise RuntimeError("Clock engine is closed")
+
+    def set_bpm(self, value) -> float:
+        bpm = self._validate_bpm(value)
+        with self._lock:
+            self._ensure_open()
+            if bpm == self._bpm: return bpm
+            self._bpm = bpm
+            if self._running:
+                self._backend.cancel_clock()
+                self._next_tick = time.monotonic() + 0.02
+                self._schedule_revision += 1
+                self._clock_wake.set()
+        return bpm
+
+    def refresh_outputs(self) -> list[str]:
         try:
-            names = set(mido.get_output_names())
+            outputs = self._backend.discover()
+            with self._lock:
+                self._outputs = list(outputs)
+                self._last_error = None
+                return list(self._outputs)
         except Exception as exc:
             with self._lock:
-                self._last_error = f"MIDI discovery failed: {exc}"
-            return self.output_names()
-        with self._lock:
-            for name in list(self._outputs):
-                if name not in names:
-                    try: self._outputs[name].close()
-                    except Exception: pass
-                    del self._outputs[name]
-            for name in sorted(names):
-                if name not in self._outputs:
-                    try: self._outputs[name] = mido.open_output(name)
-                    except Exception as exc: self._last_error = f"Could not open {name}: {exc}"
-            return sorted(self._outputs)
+                self._last_error = f"USB MIDI discovery failed: {exc}"
+                return list(self._outputs)
 
-    def output_names(self):
-        with self._lock:
-            return sorted(self._outputs)
-
-    def status(self):
-        with self._lock:
-            return {"bpm": self._bpm, "running": self._running,
-                    "outputs": sorted(self._outputs), "error": self._last_error,
-                    "ppqn": self.PPQN}
-
-    def _broadcast(self, message):
-        with self._lock:
-            dead = []
-            for name, port in self._outputs.items():
-                try: port.send(message)
-                except Exception as exc:
-                    self._last_error = f"MIDI send failed on {name}: {exc}"
-                    dead.append(name)
-            for name in dead:
-                try: self._outputs[name].close()
-                except Exception: pass
-                self._outputs.pop(name, None)
+    def _device_scan_loop(self):
+        while not self._scan_stop.wait(self.DEVICE_SCAN_SECONDS):
+            self.refresh_outputs()
 
     def start(self):
         self.refresh_outputs()
         with self._lock:
+            self._ensure_open()
             if self._running: return
+            self._backend.send_transport(EVENT_CONTINUE if self._paused else EVENT_START)
+            self._paused = False
             self._running = True
-            self._stop_event.clear()
-            self._broadcast(mido.Message("start"))
-            self._thread = threading.Thread(target=self._clock_loop, name="midi-clock", daemon=True)
-            self._thread.start()
+            self._next_tick = time.monotonic() + 0.02
+            self._clock_wake.clear()
+            self._clock_generation += 1
+            generation = self._clock_generation
+            self._clock_thread = threading.Thread(target=self._clock_loop, args=(generation,),
+                name="fmbeats-clock-refill", daemon=True)
+            self._clock_thread.start()
 
-    def _clock_loop(self):
-        next_tick = time.monotonic()
-        while not self._stop_event.is_set():
-            with self._lock:
-                interval = 60.0 / (self._bpm * self.PPQN)
-            now = time.monotonic()
-            if now >= next_tick:
-                self._broadcast(mido.Message("clock"))
-                next_tick += interval
-                if now - next_tick > interval * 4:
-                    next_tick = now + interval
-            else:
-                self._stop_event.wait(min(next_tick - now, 0.002))
+    def pause(self):
+        with self._lock:
+            self._ensure_open()
+            if not self._running: return
+            self._running, self._paused = False, True
+            self._clock_generation += 1
+            self._backend.cancel_clock()
+            self._clock_wake.set()
+            thread, self._clock_thread = self._clock_thread, None
+        if thread and thread is not threading.current_thread(): thread.join(timeout=1.0)
 
     def stop(self):
         with self._lock:
-            was_running = self._running
-            self._running = False
-            self._stop_event.set()
-            thread = self._thread
-            self._thread = None
-        if thread and thread is not threading.current_thread():
-            thread.join(timeout=1.0)
-        if was_running:
-            self._broadcast(mido.Message("stop"))
+            if self._closed: return
+            was_active = self._running or self._paused
+            self._running = self._paused = False
+            self._clock_generation += 1
+            self._backend.cancel_clock()
+            self._clock_wake.set()
+            thread, self._clock_thread = self._clock_thread, None
+            if was_active: self._backend.send_transport(EVENT_STOP)
+        if thread and thread is not threading.current_thread(): thread.join(timeout=1.0)
 
     def panic(self):
-        self.stop()
-        self.refresh_outputs()
-        for channel in range(16):
-            for control in (120, 121, 123):
-                self._broadcast(mido.Message("control_change", channel=channel, control=control, value=0))
+        with self._lock:
+            self._ensure_open()
+            self._running = self._paused = False
+            self._clock_generation += 1
+            self._backend.cancel_clock()
+            self._clock_wake.set()
+            thread, self._clock_thread = self._clock_thread, None
+            self._backend.send_transport(EVENT_STOP)
+            self._backend.send_panic()
+        if thread and thread is not threading.current_thread(): thread.join(timeout=1.0)
+
+    def _clock_loop(self, generation: int):
+        next_tick, revision = self._next_tick, self._schedule_revision
+        while True:
+            with self._lock:
+                if not self._running or self._closed or generation != self._clock_generation: return
+                if revision != self._schedule_revision:
+                    revision, next_tick = self._schedule_revision, self._next_tick
+                now = time.monotonic()
+                if next_tick < now: next_tick = now + 0.01
+                try:
+                    interval = 60.0 / (self._bpm * self.PPQN)
+                    horizon = now + self.LOOKAHEAD_SECONDS
+                    while next_tick < horizon:
+                        self._backend.schedule_clock(next_tick)
+                        next_tick += interval
+                    self._last_error = None
+                except Exception as exc:
+                    self._last_error = f"Clock scheduling failed: {exc}"
+                    self._running = self._paused = False
+                    try:
+                        self._backend.cancel_clock()
+                        self._backend.send_transport(EVENT_STOP)
+                    except Exception: pass
+                    return
+                self._next_tick = next_tick
+                self._clock_wake.clear()
+            self._clock_wake.wait(self.REFILL_SECONDS)
+
+    def status(self) -> dict:
+        with self._lock:
+            return {"bpm": self._bpm, "running": self._running, "paused": self._paused,
+                "transport": "running" if self._running else "paused" if self._paused else "stopped",
+                "outputs": list(self._outputs), "output_limit": 4,
+                "ppqn": self.PPQN, "error": self._last_error}
 
     def close(self):
         self.stop()
         with self._lock:
-            for port in self._outputs.values():
-                try: port.close()
-                except Exception: pass
-            self._outputs.clear()
+            if self._closed: return
+            self._closed = True
+        self._scan_stop.set()
+        if self._scan_thread and self._scan_thread is not threading.current_thread():
+            self._scan_thread.join(timeout=1.0)
+        self._backend.close()
