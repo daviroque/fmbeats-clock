@@ -1,43 +1,30 @@
 <!doctype html>
-<html lang="pt-BR"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#111"><title>FMBEATS CLOCK</title>
 <style>
-:root{color-scheme:dark;font-family:system-ui,sans-serif;background:#111;color:#f5f5f5}
-*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:20px}
-main{width:min(680px,100%);display:grid;gap:18px}.brand{text-align:center;font-size:clamp(1.5rem,5vw,2.2rem);font-weight:900;letter-spacing:.12em}
-.panel{background:#202020;border:1px solid #383838;border-radius:18px;padding:22px}
-.tempo{display:flex;align-items:center;justify-content:center;gap:18px}
-#bpm{font-size:clamp(4rem,18vw,8rem);font-weight:800;font-variant-numeric:tabular-nums;line-height:1.1;width:3ch;text-align:center}
-button{border:0;border-radius:14px;background:#343434;color:white;font-size:1.1rem;font-weight:700;min-height:64px;padding:12px 20px;cursor:pointer;touch-action:manipulation}
-.nudge{min-width:64px;font-size:2rem}.actions{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.actions button{min-height:82px;font-size:1.35rem}#start{background:#b6f34a;color:#111}#stop{background:#f1c84b;color:#111}
-#panic{background:#e34b4b;grid-column:1/-1}.meta{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;color:#bbb}
-#outputs{padding-left:20px}#outputs li{margin:5px 0;overflow-wrap:anywhere}
-.status{display:flex;align-items:center;gap:9px}.dot{width:11px;height:11px;border-radius:50%;background:#777}.dot.on{background:#b6f34a}
-input{width:100%;accent-color:#b6f34a;margin:18px 0 4px}small{color:#999;text-align:center}
-</style></head><body><main>
+:root{color-scheme:dark;font-family:system-ui,-apple-system,sans-serif;background:#111;color:#f5f5f5}*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:clamp(12px,3vw,28px)}main{width:min(680px,100%);display:grid;gap:16px}.brand{text-align:center;font-size:clamp(1.5rem,5vw,2.2rem);font-weight:900;letter-spacing:.13em}.panel{background:#202020;border:1px solid #383838;border-radius:18px;padding:clamp(16px,4vw,24px)}.tempo{display:flex;align-items:center;justify-content:center;gap:clamp(10px,3vw,20px)}#bpm{font-size:clamp(4rem,18vw,8rem);font-weight:850;font-variant-numeric:tabular-nums;line-height:1.1;min-width:2.2ch;text-align:center}button{border:0;border-radius:14px;background:#343434;color:white;font-size:1.05rem;font-weight:800;min-height:64px;padding:12px 18px;cursor:pointer;touch-action:manipulation}.nudge{width:68px;font-size:2rem}.actions{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.actions button{min-height:82px;font-size:clamp(1rem,3.5vw,1.3rem)}#play{background:#b6f34a;color:#111}#stop{background:#e7bd43;color:#111}#pause{background:#557bc4}#panic{background:#d94343;min-height:72px;width:100%;font-size:1.2rem}.meta{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;color:#bbb}.status{display:flex;align-items:center;gap:9px}.dot{width:11px;height:11px;border-radius:50%;background:#777}.dot.running{background:#b6f34a}.dot.paused{background:#e7bd43}#outputs{padding-left:20px;margin-bottom:8px}#outputs li{margin:5px 0;overflow-wrap:anywhere}.small{font-size:.8rem;color:#999}.entry{display:flex;justify-content:center;gap:8px;align-items:center;margin-top:14px}.entry input{width:100px;padding:10px;border-radius:8px;border:1px solid #555;background:#111;color:white;font-size:1rem}.entry[hidden]{display:none}button:focus-visible,input:focus-visible{outline:3px solid #b6f34a;outline-offset:3px}button:disabled{opacity:.45;cursor:default}
+</style></head>
+<body><main>
 <div class="brand">FMBEATS CLOCK</div>
-<section class="panel"><div class="tempo">
-<button class="nudge" id="minus" aria-label="Diminuir BPM">−</button>
-<div id="bpm">120</div><button class="nudge" id="plus" aria-label="Aumentar BPM">+</button></div>
-<input id="slider" type="range" min="30" max="300" value="120" aria-label="BPM">
-<div class="meta"><span>30 BPM</span><span>300 BPM</span></div></section>
-<section class="actions"><button id="start">START</button><button id="stop">STOP</button><button id="panic">PANIC</button></section>
-<section class="panel"><div class="meta"><span class="status"><i class="dot" id="dot"></i><strong id="state">PARADO</strong></span><span>24 PPQN</span></div>
-<h3>SAÍDAS MIDI USB</h3><ul id="outputs"><li>Procurando dispositivos…</li></ul>
-<div class="meta"><span id="count">0 saídas</span><button id="refresh">ATUALIZAR</button></div></section>
-<small>Clock global · Sem sequenciador · Sem swing por canal</small>
-</main><script>
+<section class="panel">
+ <div class="tempo"><button class="nudge" id="minus" aria-label="Diminuir BPM">−</button><div id="bpm">120</div><button class="nudge" id="plus" aria-label="Aumentar BPM">+</button></div>
+ <div class="meta"><span>30 BPM</span><span>300 BPM</span></div>
+ <div class="entry"><button id="unlock" type="button">DESTRAVAR BPM</button><div id="entryFields" hidden><input id="bpmInput" type="number" min="30" max="300" step="1" value="120" aria-label="Digitar BPM"><button id="apply" type="button">APLICAR</button><button id="lock" type="button">TRAVAR</button></div></div>
+</section>
+<section class="actions"><button id="play">PLAY</button><button id="pause">PAUSE</button><button id="stop">STOP</button></section>
+<button id="panic">PANIC</button>
+<section class="panel"><div class="meta"><span class="status"><i class="dot" id="dot"></i><strong id="state">PARADO</strong></span><span>24 PPQN · GLOBAL</span></div><h3>DISPOSITIVOS USB MIDI</h3><ul id="outputs"><li>Procurando dispositivos…</li></ul><div class="meta"><span id="count">0 / 4 dispositivos</span><span class="small" id="error"></span></div></section>
+</main>
+<script>
 const $=id=>document.getElementById(id);let bpm=120;
 async function post(path,data={}){const r=await fetch('/api/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});const j=await r.json();if(!r.ok)throw Error(j.error||'Falha');render(j)}
-function setBpm(v){bpm=Math.max(30,Math.min(300,Math.round(Number(v))));$('bpm').textContent=bpm;$('slider').value=bpm}
-function render(s){setBpm(s.bpm);$('dot').classList.toggle('on',s.running);$('state').textContent=s.running?'RODANDO':'PARADO';$('outputs').replaceChildren();(s.outputs||[]).forEach(n=>{const li=document.createElement('li');li.textContent=n;$('outputs').append(li)});if(!s.outputs?.length){const li=document.createElement('li');li.textContent='Nenhuma saída MIDI detectada';$('outputs').append(li)}$('count').textContent=(s.outputs||[]).length+' saída(s)';if(s.error)console.warn(s.error)}
-async function refresh(){try{const r=await fetch('/api/status');render(await r.json())}catch(e){console.error(e)}}
-async function act(path,data){try{await post(path,data)}catch(e){alert(e.message)}}
-$('minus').onclick=()=>{setBpm(bpm-1);act('bpm',{bpm})};$('plus').onclick=()=>{setBpm(bpm+1);act('bpm',{bpm})};
-$('slider').oninput=e=>setBpm(e.target.value);$('slider').onchange=()=>act('bpm',{bpm});
-$('start').onclick=()=>act('start');$('stop').onclick=()=>act('stop');
-$('panic').onclick=()=>{if(confirm('Enviar PANIC para todas as saídas MIDI?'))act('panic')};
-$('refresh').onclick=()=>act('refresh');refresh();setInterval(refresh,2500);
+function showBpm(v){bpm=Number(v);$('bpm').textContent=Number.isInteger(bpm)?String(bpm):bpm.toFixed(1);$('bpmInput').value=bpm}
+function render(s){showBpm(s.bpm);$('dot').className='dot '+(s.running?'running':s.paused?'paused':'');$('state').textContent=s.running?'RODANDO':s.paused?'PAUSADO':'PARADO';$('outputs').replaceChildren();(s.outputs||[]).forEach(n=>{const li=document.createElement('li');li.textContent=n;$('outputs').append(li)});if(!s.outputs?.length){const li=document.createElement('li');li.textContent='Nenhum dispositivo detectado';$('outputs').append(li)}$('count').textContent=(s.outputs||[]).length+' / 4 dispositivos';$('error').textContent=s.error||''}
+async function act(path,data){try{await post(path,data)}catch(e){$('error').textContent=e.message}}
+function change(delta){const v=Math.max(30,Math.min(300,bpm+delta));showBpm(v);act('bpm',{bpm:v})}
+$('minus').onclick=()=>change(-1);$('plus').onclick=()=>change(1);$('play').onclick=()=>act('start');$('pause').onclick=()=>act('pause');$('stop').onclick=()=>act('stop');$('panic').onclick=()=>{if(confirm('PANIC: parar o clock e enviar comandos de emergência aos dispositivos?'))act('panic')};
+$('unlock').onclick=()=>{$('entryFields').hidden=false;$('unlock').hidden=true;$('bpmInput').focus()};$('lock').onclick=()=>{$('entryFields').hidden=true;$('unlock').hidden=false};$('apply').onclick=()=>{const v=Number($('bpmInput').value);if(Number.isFinite(v)&&v>=30&&v<=300&&Number.isInteger(v))act('bpm',{bpm:v});else $('error').textContent='Informe um BPM inteiro entre 30 e 300'};
+async function refresh(){try{const r=await fetch('/api/status',{cache:'no-store'});render(await r.json())}catch(e){$('error').textContent='Interface sem conexão com o serviço'}}refresh();setInterval(refresh,2000);
 </script></body></html>
