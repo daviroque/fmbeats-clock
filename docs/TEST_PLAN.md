@@ -36,7 +36,8 @@ No item is complete until the result is recorded from an actual test. Automated 
 - [ ] Run four USB MIDI output ports simultaneously.
 - [ ] Disconnect one output while running; verify the others continue.
 - [ ] Reconnect an output without restarting the appliance.
-- [ ] Define and test transport priming for a device connected while clock is running or paused.
+- [x] Fake-backend test for Start priming when a device is discovered while running.
+- [ ] Verify transport priming for a device connected while clock is running or paused on physical FM-1 hardware.
 - [ ] Repeat using the intended powered USB hub and power supply.
 - [ ] Test two M-VAVE FM-1 units simultaneously.
 
