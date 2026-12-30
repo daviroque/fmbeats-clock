@@ -9,7 +9,7 @@ Its job is simple: provide one global MIDI Clock to up to four USB MIDI output p
 ## Operator interface
 
 - **PLAY** — send MIDI Start and begin clock.
-- **PAUSE** — suspend clock output; resume with MIDI Continue.
+- **PAUSE** — send MIDI Stop and suspend clock; resume with MIDI Continue.
 - **STOP** — send MIDI Stop; the next Play sends Start.
 - **PANIC** — stop clock and send CC120, CC121 and CC123 on all 16 MIDI channels.
 - **BPM − / +** — change global tempo in 1 BPM steps.
