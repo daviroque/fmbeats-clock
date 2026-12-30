@@ -1,27 +1,26 @@
-# Installation status
+# Installation and upgrade status
 
-**The old 0.1 installer is not the installation path for the appliance migration.**
+## Current status
 
-The script at `scripts/install.sh` belongs to the initial Python/HTTP prototype. It installs that prototype as a user service; it does not configure the dedicated Wi-Fi access point, ALSA scheduled-clock backend, appliance boot flow or a complete Raspberry Pi image.
+**FMBEATS CLOCK is not yet available as a finished installer or bootable appliance image.**
 
-Do not treat it as a finished appliance installer.
+The existing `scripts/install.sh` belongs to the early Python/HTTP prototype. It is not the final appliance installation path and must not be presented as a production installer.
 
-## Current development setup
+## Intended user experience
 
-For development only, the original prototype can still be run using the instructions in the Git history and the 0.1 milestone documentation. Its timing and installation behavior have not been validated on the target Raspberry Pi.
+The target installation flow is:
+1. Flash a reproducible FMBEATS CLOCK image to a microSD card.
+2. Power on a Raspberry Pi 3.
+3. Connect to the appliance's local Wi-Fi network or a directly attached supported touchscreen.
+4. Open the single-screen FMBEATS CLOCK interface.
+5. Connect up to four USB MIDI devices and press PLAY when ready.
 
-## Planned appliance installation
+This is a product target, not a currently available workflow.
 
-The intended end-user flow is:
+## Upgradeability
 
-1. Flash a FMBEATS CLOCK Raspberry Pi OS image to a microSD card.
-2. Power on the Raspberry Pi.
-3. Connect to the FMBEATS local Wi-Fi network or use a directly attached touchscreen.
-4. Open the local control surface.
-5. Connect USB MIDI devices and start the clock.
+The appliance must retain a safe upgrade path inherited and adapted from RaspiMIDIHub. Updates should be package-based and recoverable, and must not require the user to manage plugins. Upgrade mechanisms must be tested on Pi 3 before release.
 
-This flow is a product target, not an available installer yet. Image generation, first-boot configuration, Wi-Fi behavior and hardware recovery still need implementation and physical testing.
+## Development warning
 
-## Target hardware
-
-Initial target: Raspberry Pi 3 with 64-bit Raspberry Pi OS and USB MIDI devices. A powered USB hub is recommended for multiple bus-powered devices.
+Do not use the prototype installer as evidence that the appliance can be installed. The ALSA clock backend, USB lifecycle, minimal UI, first-boot flow, Wi-Fi access point, package and image still require implementation and validation.

@@ -1,38 +1,32 @@
 # Provenance and credits
 
-## Project ownership
+## FMBEATS CLOCK
 
-FMBEATS CLOCK is maintained in the separate repository:
+FMBEATS CLOCK is an independent project maintained at:
 
 https://github.com/daviroque/fmbeats-clock
 
-The original repository remains separate and is not modified by this project:
-
-https://github.com/daviroque/raspimidihubfm1
+It is a focused derivative/product adaptation informed by RaspiMIDIHub. It is not an official M-VAVE product.
 
 ## Upstream project
 
-The appliance migration studies and may adapt selected technical components from:
-
-- **RaspiMIDIHub**
+- Project: RaspiMIDIHub
 - Upstream repository: https://github.com/wamdam/raspimidihub
-- Original author/maintainer credited by its repository: **Daniel Kraft**
+- Original author/maintainer credited by the upstream repository: Daniel Kraft
 - Upstream license: GNU General Public License version 3 (GPL-3.0)
 
-Relevant upstream areas inspected during the migration:
-- `src/raspimidihub/clock_gen.py` — ALSA queue look-ahead clock scheduler.
-- `plugins/master_clock/` — reference transport and BPM behavior.
-- `src/raspimidihub/alsa_seq.py` and `src/raspimidihub/plugin_host/alsa_client.py` — ALSA sequencer integration.
-- `image/`, `systemd/`, `udev/`, `debian/` and `rosetup/` — appliance packaging and boot infrastructure.
+The user's separate RaspiMIDIHub fork/repository is not the FMBEATS CLOCK repository and must not be modified as part of this project:
 
-At this repository revision, these files have been inspected as technical references; this note does not claim that their source code has already been copied into FMBEATS CLOCK. When code is adapted or copied, the relevant source notices and attribution must be retained, the changed files must be identified, and the corresponding source must remain available under GPL-3.0.
+https://github.com/daviroque/raspimidihubfm1
+
+Relevant upstream areas inspected as technical references include the ALSA clock scheduler, master-clock plugin, ALSA sequencer integration, device discovery, systemd, Debian packaging and appliance bootstrap.
+
+Inspection of upstream code does not itself mean that source files have been copied. Whenever upstream code is adapted or copied, preserve applicable notices, identify modified files and make corresponding source available under the applicable GPL-3.0 terms.
 
 ## License
 
-The FMBEATS CLOCK repository is licensed under GPL-3.0-only. The full license text is in the repository root `LICENSE`.
+This repository is licensed under GPL-3.0-only. See the root [LICENSE](../LICENSE).
 
-This licensing decision is made before importing upstream implementation code so that the project does not continue advertising the earlier MIT license while incorporating GPL-3.0 code.
+## Names and trademarks
 
-## Naming
-
-M-VAVE and FM-1 are product names of their respective owners. FMBEATS CLOCK is an independent community project and is not presented as an official M-VAVE product.
+RaspiMIDIHub, M-VAVE and FM-1 are names associated with their respective projects or owners. FMBEATS CLOCK is an independent community project and does not claim endorsement or official affiliation.

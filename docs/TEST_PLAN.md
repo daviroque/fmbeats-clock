@@ -1,64 +1,61 @@
-# Test plan — appliance migration
+# FMBEATS CLOCK — validation plan
 
-Tests are grouped by stage. A checkbox is not considered complete until the result is recorded.
+This plan defines the tests required before calling FMBEATS CLOCK a reliable appliance. No item is complete until the result is recorded from an actual test.
 
-## Clock engine and ALSA backend
+## Clock engine
 
-- [ ] Verify 24 PPQN output.
+- [ ] Verify standard MIDI Clock at 24 PPQN.
 - [ ] Verify 30, 60, 120 and 300 BPM.
-- [ ] Measure tick interval distribution and jitter.
-- [ ] Change BPM while running and measure transition behavior.
-- [ ] Verify transport message order and semantics.
-- [ ] Verify repeated Start/Stop does not duplicate scheduled events.
-- [ ] Verify clean cancellation of queued events at shutdown.
-- [ ] Verify one failing MIDI output does not block other outputs.
-- [ ] Verify Panic behavior on all 16 MIDI channels.
+- [ ] Measure tick interval distribution and jitter on Raspberry Pi 3.
+- [ ] Change BPM while running; verify safe transition without duplicate events.
+- [ ] Verify repeated Play/Stop does not create duplicate workers or queued events.
+- [ ] Verify clean queue cancellation and shutdown.
+- [ ] Verify clock remains stopped after boot.
 
-## USB lifecycle
+## Transport and Panic
 
-- [ ] Detect outputs present at service startup.
-- [ ] Connect an output after startup.
-- [ ] Disconnect an output while running.
-- [ ] Reconnect the same output.
-- [ ] Test two M-VAVE FM-1 devices simultaneously.
-- [ ] Repeat through the intended powered USB hub.
+- [ ] PLAY sends Start and begins clock.
+- [ ] PAUSE stops clock output and enters paused state.
+- [ ] Resume from PAUSE sends Continue and behaves acceptably on each target device.
+- [ ] STOP sends Stop; subsequent PLAY starts from the beginning.
+- [ ] PANIC stops clock and sends Stop plus CC120, CC121 and CC123 on channels 1–16.
+- [ ] Verify one failed output does not prevent Panic reaching the other outputs.
 
-## Web control
+## USB — four-device target
 
-- [ ] Set BPM from the interface.
-- [ ] Start, Stop and Panic.
-- [ ] Confirm browser reload/disconnect does not alter clock state.
-- [ ] Confirm invalid API requests are rejected.
-- [ ] Confirm error states are visible.
+- [ ] Detect devices present at service startup.
+- [ ] Run four USB MIDI outputs simultaneously.
+- [ ] Disconnect one output while running; verify the others continue.
+- [ ] Reconnect an output without restarting the appliance.
+- [ ] Repeat using the intended powered USB hub and power supply.
+- [ ] Test two M-VAVE FM-1 units simultaneously.
 
-## Appliance
+## User interface
 
-- [ ] Build the Debian package from a clean checkout.
-- [ ] Install on Raspberry Pi 3.
-- [ ] Verify service starts on boot with clock stopped.
-- [ ] Verify Wi-Fi access point and local UI.
-- [ ] Verify operation without internet after initial setup.
+- [ ] One-screen layout contains only Play, Pause, Stop, Panic, BPM down/up and device status.
+- [ ] BPM is changed using the buttons.
+- [ ] Numeric BPM entry is locked by default and works only after explicit unlock.
+- [ ] Invalid BPM values and API commands are rejected.
+- [ ] Browser reload or disconnect does not affect clock state.
+- [ ] Device errors are visible without exposing routing/plugin controls.
+
+## Appliance and upgrades
+
+- [ ] Build package from a clean checkout.
+- [ ] Install on physical Raspberry Pi 3 Model B.
+- [ ] Repeat on Pi 3 Model B+.
+- [ ] Verify automatic service startup with clock stopped.
+- [ ] Verify local Wi-Fi and UI access.
+- [ ] Verify clock operation without internet.
 - [ ] Verify service recovery after process failure.
-- [ ] Test power loss and filesystem behavior.
-- [ ] Build and flash the image from a clean host environment.
+- [ ] Verify upgrade path and recovery after an interrupted/failed update.
+- [ ] Build and flash a reproducible image from a clean host.
+- [ ] Test reboot and power interruption.
 
 ## Test record
 
-Record Pi model, OS image/date, kernel, Python version, USB hub and power supply, connected devices, BPM, measured jitter, ALSA port names, and reconnect results. Do not infer timing precision from the BPM display or from a successful UI response.
+Record Pi model, OS image/date, kernel, Python version, USB hub, power supply, connected device models, BPM, measured jitter, ALSA port names, CPU/RAM, transport behavior and reconnect results.
 
-## Current result
+## Current validation status
 
-No tests in this plan are marked complete by this document. Physical Raspberry Pi and MIDI hardware validation remains pending.
-
-
-## Raspberry Pi 3 release gate
-
-- [ ] Clean installation on a physical Raspberry Pi 3 Model B.
-- [ ] Repeat on Pi 3 Model B+ when available.
-- [ ] Confirm the selected OS is 64-bit ARM (aarch64, arm64).
-- [ ] Confirm all dependencies install from ARM64 packages or reproducible ARM64 builds.
-- [ ] Record idle and sustained CPU/RAM use.
-- [ ] Run 30, 60, 120 and 300 BPM timing measurements on the Pi 3.
-- [ ] Run both FM-1 devices simultaneously, first directly where power permits and then through the intended powered hub.
-- [ ] Verify the clock service continues without a browser connected and without internet access.
-- [ ] Reboot repeatedly and confirm clock remains stopped until Start is pressed.
+All checks remain pending in this document. No physical Pi 3 validation or four-device timing result is claimed.
