@@ -14,9 +14,9 @@ For development only, the original prototype can still be run using the instruct
 
 The intended end-user flow is:
 
-1. Flash a VUBEATZ CLOCK Raspberry Pi OS image to a microSD card.
+1. Flash a FMBEATS CLOCK Raspberry Pi OS image to a microSD card.
 2. Power on the Raspberry Pi.
-3. Connect to the VUBEATZ local Wi-Fi network or use a directly attached touchscreen.
+3. Connect to the FMBEATS local Wi-Fi network or use a directly attached touchscreen.
 4. Open the local control surface.
 5. Connect USB MIDI devices and start the clock.
 

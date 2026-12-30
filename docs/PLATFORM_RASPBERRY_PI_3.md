@@ -2,7 +2,7 @@
 
 **Raspberry Pi 3 is a mandatory target, not an optional compatibility goal.**
 
-VUBEATZ CLOCK must remain usable on Raspberry Pi 3 hardware. Do not introduce a dependency, service, image feature or runtime assumption that requires a Raspberry Pi 4/5.
+FMBEATS CLOCK must remain usable on Raspberry Pi 3 hardware. Do not introduce a dependency, service, image feature or runtime assumption that requires a Raspberry Pi 4/5.
 
 ## Baseline target
 

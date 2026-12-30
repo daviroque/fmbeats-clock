@@ -2,14 +2,14 @@
 
 ## Product shape
 
-VUBEATZ CLOCK is intended to be a small, dedicated Raspberry Pi appliance, not a general-purpose MIDI hub.
+FMBEATS CLOCK is intended to be a small, dedicated Raspberry Pi appliance, not a general-purpose MIDI hub.
 
 ```text
 USB MIDI devices
       |
 ALSA Sequencer / scheduled output
       |
-VUBEATZ clock service
+FMBEATS clock service
       |
 Local HTTP control surface
       |
@@ -32,7 +32,7 @@ These boundaries are targets for the migration; they are not all implemented in 
 
 The 0.1 prototype uses a Python thread and `time.monotonic()` to send each clock event. This is useful as a functional prototype but is not a reliable timing architecture for the final device.
 
-RaspiMIDIHub contains a `ScheduledClockGenerator` that fills an ALSA sequencer queue ahead of time. ALSA performs the scheduled dispatch while Python replenishes the queue. The VUBEATZ implementation should adapt the smallest necessary part of this strategy, not import the full plugin host.
+RaspiMIDIHub contains a `ScheduledClockGenerator` that fills an ALSA sequencer queue ahead of time. ALSA performs the scheduled dispatch while Python replenishes the queue. The FMBEATS implementation should adapt the smallest necessary part of this strategy, not import the full plugin host.
 
 Important limitation: ALSA queue scheduling can reduce user-space scheduling jitter; it does not make the Raspberry Pi a hard real-time system or guarantee identical behavior across USB MIDI drivers.
 
@@ -55,7 +55,7 @@ Do not silently change this behavior during extraction. The implementation miles
 
 The intended appliance has its own Wi-Fi access point and serves its control UI locally. The first implementation should reuse only the minimum proven networking and systemd pieces from RaspiMIDIHub. Internet access must not be a runtime requirement for clock operation.
 
-The bootstrap-image design in RaspiMIDIHub is a reference, not a ready-made VUBEATZ image. Its first-boot installer expects internet access and the full upstream package flow; it must be adapted and independently tested before use.
+The bootstrap-image design in RaspiMIDIHub is a reference, not a ready-made FMBEATS image. Its first-boot installer expects internet access and the full upstream package flow; it must be adapted and independently tested before use.
 
 ## Security
 
@@ -70,7 +70,6 @@ The control surface is intended for a private, local appliance network. Until au
 - Firmware flashing.
 
 Firmware management is a future, isolated subsystem. It must not be able to interrupt clock operation.
-
 
 ## Mandatory Raspberry Pi 3 constraint
 

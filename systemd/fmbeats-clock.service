@@ -1,12 +1,12 @@
 [Unit]
-Description=VUBEATZ CLOCK - Global USB MIDI Clock
+Description=FMBEATS CLOCK - Global USB MIDI Clock
 After=network.target sound.target
 [Service]
 Type=simple
 User=__SERVICE_USER__
 WorkingDirectory=__APP_DIR__
 Environment=PYTHONPATH=__APP_DIR__/src
-ExecStart=__APP_DIR__/.venv/bin/python -m vubeatz_clock --host 0.0.0.0 --port 8080
+ExecStart=__APP_DIR__/.venv/bin/python -m fmbeats_clock --host 0.0.0.0 --port 8080
 Restart=on-failure
 RestartSec=3
 NoNewPrivileges=true

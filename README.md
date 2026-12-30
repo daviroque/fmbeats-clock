@@ -1,4 +1,4 @@
-# VUBEATZ CLOCK
+# FMBEATS CLOCK
 
 **Standalone MIDI master clock and device appliance for Raspberry Pi.**
 

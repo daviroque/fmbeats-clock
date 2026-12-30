@@ -58,7 +58,7 @@ def make_handler(engine: ClockEngine):
 
 def serve(engine, host="0.0.0.0", port=8080):
     server = ThreadingHTTPServer((host, port), make_handler(engine))
-    print(f"VUBEATZ CLOCK listening on http://{host}:{port}")
+    print(f"FMBEATS CLOCK listening on http://{host}:{port}")
     try: server.serve_forever()
     finally:
         server.server_close()
