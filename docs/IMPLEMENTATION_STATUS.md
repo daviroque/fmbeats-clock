@@ -13,7 +13,7 @@ The repository now contains:
 
 ## What has actually been verified
 
-Python bytecode compilation and seven automated unit tests passed in the development environment. The suite covers the clock-engine state machine, BPM validation, transport semantics, panic invocation, live tempo re-anchoring, worker-generation protection and the 64-byte ALSA event structure layout. The UI JavaScript also passed a syntax check.
+Python bytecode compilation and eight automated unit tests passed in the development environment. The suite covers the clock-engine state machine, BPM validation, transport semantics, panic invocation, live tempo re-anchoring, worker-generation protection and the 64-byte ALSA event structure layout. The UI JavaScript also passed a syntax check.
 
 These checks do **not** prove that ALSA scheduling works on Raspberry Pi 3 or that four physical USB devices receive stable clock. This environment does not expose `/dev/snd/seq`; an attempt to open the ALSA sequencer failed with ENOENT. No physical MIDI output test has been performed.
 
