@@ -6,7 +6,7 @@ The repository now contains:
 - A standalone ALSA sequencer backend using `ctypes` and system `libasound`.
 - A kernel-queued, timestamped MIDI Clock scheduler at 24 PPQN with a 500 ms look-ahead refill window.
 - One global BPM from 30 to 300, with live queue cancellation and re-anchoring.
-- PLAY (MIDI Start), PAUSE (suspend clock; resume with MIDI Continue), STOP (MIDI Stop), and PANIC (Stop plus CC120/121/123 on all 16 channels).
+- PLAY (MIDI Start), PAUSE (send MIDI Stop and suspend clock; resume with MIDI Continue), STOP (MIDI Stop), and PANIC (Stop plus CC120/121/123 on all 16 channels).
 - Automatic ALSA output discovery and connection, limited to four output ports, with periodic hot-plug scanning.
 - A single-screen UI with BPM down/up, locked-by-default numeric entry, transport controls and device status.
 - A backend boundary and automated fake-backend tests.
