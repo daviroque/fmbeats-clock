@@ -94,7 +94,7 @@ Minimal does not mean frozen. FMBEATS CLOCK should retain a maintainable package
 1. [Implemented in first slice] Extract a minimal ALSA scheduled-clock approach without the plugin host.
 2. [Implemented in first slice] Build a standalone clock engine with a testable backend boundary.
 3. [Implemented in first slice] Implement Play, Pause, Stop, Panic and live BPM changes; verify state logic with fake-backend tests.
-4. [Partially implemented] Discover and connect up to four ALSA output ports with periodic polling; hot-plug transport priming and multi-port device grouping remain open.
+4. [Partially implemented] Discover and connect up to four ALSA output ports with periodic polling and prime newly connected outputs; physical hot-plug validation and multi-port device grouping remain open.
 5. [Implemented in first slice] Build the single-screen minimal UI.
 6. [Pending] Adapt RaspiMIDIHub appliance boot, networking, packaging and upgrade foundations.
 7. [Pending] Produce a reproducible Raspberry Pi 3 installation/image only after the package path works.
