@@ -140,6 +140,16 @@ class AlsaQueueBackend:
             self._check(self.output_direct(self.handle,byref(ev)),"send transport")
             self._check(self.drain(self.handle),"drain transport")
 
+    def send_transport_to(self, name, kind):
+        """Prime a newly connected hardware output without restarting others."""
+        with self.lock:
+            key = next((k for k, value in self.outputs.items() if value == name), None)
+            if key is None: return
+            ev = self._event(kind)
+            ev.dest.client, ev.dest.port = key
+            self._check(self.output_direct(self.handle,byref(ev)),"send device transport")
+            self._check(self.drain(self.handle),"drain device transport")
+
     def schedule_clock(self, target):
         delta=max(0.0,target-self.queue_epoch); sec=int(delta)
         ev=self._event(EVENT_CLOCK,False,CLOCK_TAG); ev.flags=TIME_STAMP_REAL
