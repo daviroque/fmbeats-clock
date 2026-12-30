@@ -30,7 +30,7 @@ The entire operator UI is one screen and must not grow into a settings dashboard
 ### Transport
 
 - **PLAY:** start MIDI Clock and send MIDI Start (FA).
-- **PAUSE:** suspend clock output without sending Stop; resuming sends MIDI Continue (FB).
+- **PAUSE:** suspend clock output and send MIDI Stop (FC); resuming sends MIDI Continue (FB).
 - **STOP:** stop clock output and send MIDI Stop (FC). A subsequent PLAY sends Start.
 - **PANIC:** stop clock, send MIDI Stop, then send CC120 (All Sound Off), CC121 (Reset All Controllers) and CC123 (All Notes Off) on MIDI channels 1–16 to every currently available output.
 
