@@ -20,7 +20,7 @@ These checks do **not** prove that ALSA scheduling works on Raspberry Pi 3 or th
 ## Known limitations
 
 - Four is currently a limit on discovered ALSA output ports, not smart grouping of multi-port physical devices.
-- A device hot-plugged while transport is already running is connected and receives subsequent clock events, but this slice does not yet send a device-specific Start/Continue priming event to that newly connected output.
+- A device hot-plugged while transport is running or paused receives a device-specific MIDI Start without restarting the already connected devices; on resume from Pause, the global Continue is sent. This path is covered by a fake-backend test, but still needs physical-device validation.
 - USB discovery uses polling every two seconds, not ALSA announce-event subscription.
 - The local HTTP API binds to all interfaces and has no authentication. Keep it on a trusted private LAN; do not expose it to the internet.
 - The installer is a development convenience, not a signed package or bootable image. It has not been tested on Pi OS or Pi 3.
