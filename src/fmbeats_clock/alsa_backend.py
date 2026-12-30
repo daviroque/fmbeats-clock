@@ -58,6 +58,7 @@ class AlsaQueueBackend:
         self.ci_free = bind(L,"snd_seq_client_info_free",None,ClientInfoP)
         self.ci_set = bind(L,"snd_seq_client_info_set_client",None,ClientInfoP,c_int)
         self.ci_id = bind(L,"snd_seq_client_info_get_client",c_int,ClientInfoP)
+        self.ci_type = bind(L,"snd_seq_client_info_get_type",c_int,ClientInfoP)
         self.ci_name = bind(L,"snd_seq_client_info_get_name",c_char_p,ClientInfoP)
         self.ci_next = bind(L,"snd_seq_query_next_client",c_int,SeqP,ClientInfoP)
         self.pi_malloc = bind(L,"snd_seq_port_info_malloc",c_int,POINTER(PortInfoP))
@@ -103,7 +104,7 @@ class AlsaQueueBackend:
                 self.ci_set(ci,-1)
                 while self.ci_next(self.handle,ci) >= 0:
                     cid = self.ci_id(ci)
-                    if cid in (0,14,self.client_id): continue
+                    if cid in (0,14,self.client_id) or self.ci_type(ci) != 2: continue  # hardware/kernel clients only
                     raw = self.ci_name(ci); cname = raw.decode("utf-8","replace") if raw else f"Client {cid}"
                     self.pi_set_client(pi,cid); self.pi_set_port(pi,-1)
                     while self.pi_next(self.handle,pi) >= 0:
