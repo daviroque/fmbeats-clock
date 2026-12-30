@@ -59,7 +59,7 @@ One global tempo, 30–300 BPM, is distributed to every connected output. Main U
 - Remove stale subscriptions and connect newly discovered ports.
 - A failed discovery must not crash the HTTP service.
 
-Known first-slice limitations: a device connected while transport is running receives subsequent clock events but does not yet receive a device-specific Start/Continue priming event. Discovery is polling-based (two seconds), not announce-event-driven. The four-port cap is a port cap, not physical-device grouping for multi-port devices.
+A device connected while running or paused receives a device-specific Start so it can join the clock without restarting already connected devices; when paused, the global Continue follows on resume. This is covered by a fake-backend test but not yet physical hardware validation. Discovery is polling-based (two seconds), not announce-event-driven. The four-port cap is a port cap, not physical-device grouping for multi-port devices.
 
 ## Raspberry Pi 3
 
