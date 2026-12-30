@@ -1,2 +1,1 @@
-mido>=1.3.0,<2
-python-rtmidi>=1.5.8,<2
+# Runtime uses Python standard library and the system ALSA libasound.
