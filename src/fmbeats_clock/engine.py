@@ -105,6 +105,7 @@ class ClockEngine:
             self._running, self._paused = False, True
             self._clock_generation += 1
             self._backend.cancel_clock()
+            self._backend.send_transport(EVENT_STOP)
             self._clock_wake.set()
             thread, self._clock_thread = self._clock_thread, None
         if thread and thread is not threading.current_thread(): thread.join(timeout=1.0)
