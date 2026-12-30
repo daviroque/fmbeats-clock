@@ -24,7 +24,7 @@ No item is complete until the result is recorded from an actual test. Automated 
 ## Transport and Panic
 
 - [ ] PLAY sends Start and begins clock.
-- [ ] PAUSE stops clock output without sending Stop.
+- [ ] PAUSE stops clock output and sends MIDI Stop.
 - [ ] Resume from PAUSE sends Continue and behaves acceptably on each target device.
 - [ ] STOP sends Stop; subsequent PLAY sends Start.
 - [ ] PANIC stops clock and sends Stop plus CC120, CC121 and CC123 on channels 1–16.
