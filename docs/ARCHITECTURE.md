@@ -41,7 +41,7 @@ The queue time base is anchored to `time.monotonic()` immediately after queue st
 ## Transport
 
 - PLAY sends MIDI Start and begins scheduling clock.
-- PAUSE cancels pending clock events without sending MIDI Stop; resume sends MIDI Continue.
+- PAUSE cancels pending clock events and sends MIDI Stop; resume sends MIDI Continue.
 - STOP cancels pending clock, sends MIDI Stop and clears paused state; later PLAY sends MIDI Start.
 - PANIC cancels pending clock, sends MIDI Stop and sends CC120, CC121 and CC123 on all 16 channels.
 
